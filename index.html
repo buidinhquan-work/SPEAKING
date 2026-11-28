@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IELTS Speaking Vault</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+        .preserve-lines { white-space: pre-line; }
+        .sample-blurred {
+            filter: blur(5px);
+            user-select: none;
+            opacity: 0.65;
+            transition: filter 0.15s ease, opacity 0.15s ease;
+        }
+        .sample-visible {
+            filter: none;
+            user-select: text;
+            opacity: 1;
+            transition: filter 0.15s ease, opacity 0.15s ease;
+        }
+        @media (min-width: 768px) {
+            ::-webkit-scrollbar { width: 6px; height: 6px; }
+            ::-webkit-scrollbar-track { background: transparent; }
+            ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen md:h-screen md:overflow-hidden flex flex-col">
+
+    <!-- Top Navbar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 shrink-0 z-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 md:h-16 flex flex-wrap md:flex-nowrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-base shadow-sm">
+                    S
+                </div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg text-slate-900 leading-tight">IELTS Speaking Vault</h1>
+                    <p id="lastUpdatedText" class="text-[11px] text-slate-400">Personal Study Bank</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 order-2 md:order-3">
+                <button id="toggleSampleBtn" onclick="toggleAllSamples()"
+                    class="px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+                    Hide All Samples
+                </button>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="w-full md:flex-1 md:max-w-md order-3 md:order-2">
+                <input type="text" id="searchInput" placeholder="Search question, idea, paraphrase..."
+                    class="w-full px-3.5 py-2 text-sm bg-slate-100 border border-transparent rounded-lg focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition">
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-4 md:py-5 flex-1 md:min-h-0 flex flex-col md:flex-row gap-4 md:gap-6">
+
+        <!-- Filter Controls (Responsive: compact bar on mobile, sidebar on desktop) -->
+        <aside class="w-full md:w-64 shrink-0 flex flex-col gap-3 md:gap-4 md:min-h-0">
+            <!-- Part Filter -->
+            <div class="bg-white p-3.5 md:p-4 rounded-xl border border-slate-200 shadow-sm shrink-0">
+                <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2.5">Speaking Part</h2>
+                <div class="grid grid-cols-4 md:grid-cols-2 gap-2" id="partFilters">
+                    <button data-part="all" onclick="selectPart('all')"
+                        class="part-btn px-2.5 py-2 text-xs sm:text-sm font-medium rounded-lg bg-indigo-600 text-white text-center transition">
+                        All
+                    </button>
+                    <button data-part="1" onclick="selectPart('1')"
+                        class="part-btn px-2.5 py-2 text-xs sm:text-sm font-medium rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 text-center transition">
+                        Part 1
+                    </button>
+                    <button data-part="2" onclick="selectPart('2')"
+                        class="part-btn px-2.5 py-2 text-xs sm:text-sm font-medium rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 text-center transition">
+                        Part 2
+                    </button>
+                    <button data-part="3" onclick="selectPart('3')"
+                        class="part-btn px-2.5 py-2 text-xs sm:text-sm font-medium rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 text-center transition">
+                        Part 3
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mobile Topic Dropdown -->
+            <div class="md:hidden bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+                <label for="mobileTopicSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Topic</label>
+                <select id="mobileTopicSelect" onchange="selectTopic(this.value)"
+                    class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-indigo-500">
+                </select>
+            </div>
+
+            <!-- Desktop Topic List -->
+            <div class="hidden md:flex bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex-1 min-h-0 flex-col">
+                <div class="flex items-center justify-between mb-2 shrink-0">
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Topics</h2>
+                    <span id="topicCount" class="text-xs text-slate-400">0</span>
+                </div>
+                <div id="topicList" class="space-y-1 overflow-y-auto pr-1 flex-1"></div>
+            </div>
+        </aside>
+
+        <!-- Right Questions Panel -->
+        <main class="flex-1 min-w-0 md:min-h-0 flex flex-col">
+            <div class="flex items-center justify-between mb-3 shrink-0">
+                <div class="flex items-center gap-2">
+                    <h2 id="currentViewTitle" class="text-base sm:text-lg font-bold text-slate-800">All Questions</h2>
+                    <span id="questionCount" class="px-2.5 py-0.5 text-xs font-semibold bg-indigo-100 text-indigo-700 rounded-full">0</span>
+                </div>
+            </div>
+
+            <div id="questionsContainer" class="flex-1 md:overflow-y-auto md:pr-2 space-y-4 pb-10"></div>
+        </main>
+    </div>
+
+    <script>
+        const VAULT_DATA = {"updated_at": "2026-11-28 11:47", "pinned_topics": ["Hometown", "House", "City"], "questions": [{"id": 1, "part": 1, "topic": "City", "question": "Which town or city do you live in now?", "ideas": "- Location: Da Nang, a vibrant coastal city in central Vietnam.\n- Reason/Activity: Famous for stunning beaches; go swimming with friends on weekends to unwind after a busy week.", "sample_answer": "I’m currently living in Da Nang, a vibrant coastal city in central Vietnam. It's well-known for its stunning beaches, and since I'm quite an active person, I really enjoy going for a swim there with my friends at weekends. It’s a great way for me to unwind and recharge my batteries after a demanding week at work.", "paraphrases": "live in = reside in = be based in\nbeautiful = stunning = picturesque\nfamous for = well-known for = renowned for\nrelax = unwind = recharge my batteries", "is_pinned": 1}, {"id": 2, "part": 1, "topic": "City", "question": "Are there any things you don't like about your area? (What are they?)", "ideas": "- Point 1: Heavy traffic during rush hours (7–8 AM roads are packed) -> slows down morning commute and feels frustrating.\n- Point 2: Noise from nearby construction sites -> drilling and hammering disturb my sleep on weekends.", "sample_answer": "Yes, definitely. First, traffic congestion is quite common during rush hours. Around 7 to 8 AM, the main roads are packed with commuters, which slows down my morning commute and makes me feel frustrated. Another annoyance is the nearby construction sites. On weekends, which are my only days off, I just want to sleep in, so the constant drilling and hammering noises really get on my nerves.", "paraphrases": "don't like = dislike = find annoying = get on my nerves\ntraffic jam = traffic congestion = bumper-to-bumper traffic\ncrowded = packed with commuters\nmake me crazy = drive me crazy = frustrate me", "is_pinned": 1}, {"id": 3, "part": 1, "topic": "City", "question": "Do you think you will continue to live there for a long time? (Why? Why not?)", "ideas": "- Short term (Stay): Comfortable living environment and close to my hometown in Quang Tri -> easy to visit family.\n- Long term (Might move): Consider relocating to Ho Chi Minh City for better career prospects in AI/tech.", "sample_answer": "Probably for the next few years, yes, because Da Nang offers a very comfortable living environment, and it's also quite close to my hometown in Quang Tri Province, so I can easily visit my family. However, in the long run, I might consider relocating to a bigger metropolis like Ho Chi Minh City to pursue better career prospects in the tech industry.", "paraphrases": "continue to live = stay = remain\nmove to = relocate to\nbigger city = bigger metropolis = major urban hub\ncareer opportunities = career prospects = job openings", "is_pinned": 1}, {"id": 4, "part": 1, "topic": "City", "question": "What are some changes in the area recently?", "ideas": "- Point 1: More supermarkets and convenience stores opened -> easier to grab groceries nearby when busy.\n- Point 2 (Most significant): Main roads widened and upgraded -> spend less time travelling, smoother daily commute.", "sample_answer": "Well, there have been a couple of positive developments recently. First, more supermarkets and convenience stores have opened in my neighborhood, making it much easier to grab groceries without travelling far when I'm busy. More importantly, the main roads have been widened and upgraded. Thanks to this improvement, I spend far less time on the road, which makes my daily commute much smoother.", "paraphrases": "changes = developments = transformations = improvements\nopened = sprung up = been established\nwidened and improved = expanded and upgraded\ndaily travel = daily commute", "is_pinned": 1}, {"id": 45, "part": 1, "topic": "City", "question": "test", "ideas": "", "sample_answer": "", "paraphrases": "", "is_pinned": 1}, {"id": 5, "part": 1, "topic": "Hometown", "question": "Please describe your hometown a little.", "ideas": "- Overview: Cua Viet, a small coastal town in Quang Tri Province, central Vietnam.\n- Highlights: Unspoiled beach for swimming and relaxing; fresh, affordable seafood at beachfront eateries.", "sample_answer": "My hometown is Cua Viet, a small coastal town in Quang Tri Province, central Vietnam. It’s famous for its unspoiled beach, where I love swimming to clear my mind whenever I visit. Another highlight of my hometown is the fresh seafood; there are plenty of cozy beachfront eateries where my family and I often gather for delicious meals.", "paraphrases": "small town by the sea = small coastal town\nbeautiful beach = stunning beach = unspoiled beach\nrefresh my mind = clear my mind = unwind\nlocal restaurants = beachfront eateries", "is_pinned": 1}, {"id": 6, "part": 1, "topic": "Hometown", "question": "Do you like living in your hometown? What do you like and dislike about it?", "ideas": "- Like: Peaceful atmosphere away from city hustle and bustle; fresh, cheap seafood (grilled squid, steamed crab) with family.\n- Dislike: Gets too quiet at night; shops close around 9 PM, leaving empty streets and nowhere to hang out late.", "sample_answer": "Yes, I love it, especially for its peaceful atmosphere and fresh seafood. Since it’s a coastal town, seafood like grilled squid or steamed crab is super fresh and much cheaper than in big cities. However, one thing I dislike is that the town gets way too quiet at night. By 9 PM, most shops shut down and the streets are deserted, so there’s nowhere to hang out late at night.", "paraphrases": "noisy and busy city life = the hustle and bustle of the city\nvery quiet = tranquil = deserted (empty)\nclose = shut down = close their doors\ncheap = affordable = inexpensive", "is_pinned": 1}, {"id": 7, "part": 1, "topic": "Hometown", "question": "Do you think you will move back or continue living in your hometown in the future?", "ideas": "- Near future: Probably not -> limited tech/AI job opportunities, need to stay in a big city for career growth.\n- After retirement: Definitely move back -> enjoy a slower pace of life by the beach and stay closer to family.", "sample_answer": "Probably not in the near future, mainly because there are limited career opportunities in my field back home, so I need to stay in a major city for my job. However, I definitely plan to move back once I retire. By then, I won't have to worry about work anymore, and I’d love to enjoy a slower pace of life near the beach with my family.", "paraphrases": "move back = return to = relocate back\nfewer job opportunities = limited career prospects\nwhen I retire = once I retire = after retirement\nquiet life = slower pace of life", "is_pinned": 1}, {"id": 8, "part": 1, "topic": "Hometown", "question": "Did you learn about the history of your hometown at school?", "ideas": "- Yes, briefly: Learned about major historical events in my province.\n- Personal feeling: Wasn't keen on history because memorizing dates and battles was difficult -> didn't pay much attention.", "sample_answer": "Yes, a little bit. I learned about several significant historical events related to my province at school. To be honest, though, I wasn't particularly keen on history because I struggled to memorize all the dates and battles, so I didn't pay much attention during those lessons.", "paraphrases": "learn about = study = be taught about\nimportant = significant = major\nlike = be keen on = be fond of\ndifficult to remember = struggled to memorize", "is_pinned": 1}, {"id": 9, "part": 1, "topic": "Hometown", "question": "Are there many young people in your hometown? Is it a good place for them to pursue their careers?", "ideas": "- Few young people: Most leave after high school for university or better jobs in big cities.\n- Career prospects: Not ideal due to lack of big companies; better suited for people wanting a laid-back life or small local business.", "sample_answer": "Actually, there aren't many young people left because most of them move to major cities after high school for university and better jobs. Consequently, I wouldn't say it's ideal for career-driven youngsters, as the lack of big companies makes it hard to gain professional experience. Still, it’s a great place for those who prefer a laid-back lifestyle or want to run a small local business.", "paraphrases": "young people = youngsters = the youth\npursue their careers = build their careers = advance professionally\nlimited jobs = lack of big companies\npeaceful lifestyle = laid-back lifestyle", "is_pinned": 1}, {"id": 10, "part": 1, "topic": "House", "question": "Do you live in a house or an apartment?", "ideas": "- Type: Live in a spacious house with five family members -> everyone has their own private space.\n- Extra feature: An outdoor garden with trees and plants -> creates a fresh, relaxing atmosphere.", "sample_answer": "I live in a house with five family members. It’s quite spacious, which means everyone has their own private space. On top of that, there’s a small garden outside filled with trees and plants, which creates a really fresh and relaxing atmosphere.", "paraphrases": "big / large = spacious = roomy\nseparate area = private space\ntrees and plants = greenery = foliage\nfresh atmosphere = refreshing environment", "is_pinned": 1}, {"id": 11, "part": 1, "topic": "House", "question": "What is your favourite room in your home? (Why?)", "ideas": "- Room: My bedroom -> private sanctuary where I can do anything without disturbing family members.\n- Setup: Have a computer desk for playing games and watching movies to unwind after work.", "sample_answer": "My favorite room is definitely my bedroom because it serves as my own private sanctuary where I can do whatever I want without disturbing anyone. I also have a computer setup there where I usually play video games and watch movies, which are my go-to ways to unwind after a long day at work.", "paraphrases": "favourite room = preferred space\nprivate space = private sanctuary = personal haven\nwithout disturbing others = without bothering anyone\nrelax = unwind = decompress", "is_pinned": 1}, {"id": 12, "part": 1, "topic": "House", "question": "What things make your home pleasant to live in? (Why?)", "ideas": "- Point 1: Big window in the living room -> lets in plenty of natural light, great spot for chatting with family.\n- Point 2: Small garden with greenery outside -> brings fresh air and helps me relax after a busy day.", "sample_answer": "I’d say there are two main features that make my home so pleasant. First, the living room has a large window that lets in plenty of natural sunlight, making it bright and inviting for family chats. Second, we have a small garden with trees and plants outside, which brings fresh air into the house and gives me a peaceful spot to relax after work.", "paraphrases": "pleasant to live in = comfortable = cozy = inviting\nbright = well-lit = bathed in natural light\ntrees and plants = greenery\nrelax after a busy day = unwind after a hectic day", "is_pinned": 1}, {"id": 13, "part": 1, "topic": "House", "question": "Are the people in your neighbourhood nice and friendly? Do you know any of your neighbours?", "ideas": "- Attitude: Yes, know several neighbors; they are welcoming and always greet each other with a smile.\n- Example: Willing to help with small favors, like receiving delivery packages when nobody is home.", "sample_answer": "Yes, definitely. I know quite a few of my neighbors, and they’re all very welcoming. We always smile and exchange greetings whenever we bump into each other. More than that, they’re genuinely helpful—for example, they often collect delivery parcels for us when nobody is home, which really shows their kindness.", "paraphrases": "nice and friendly = welcoming = hospitable = approachable\nsay hello = greet each other = exchange greetings\nhelp each other = lend a hand = do small favors\npackages = parcels = deliveries", "is_pinned": 1}, {"id": 14, "part": 1, "topic": "House", "question": "Do you know any famous people in your area?", "ideas": "- Answer: Not really -> prefer focusing on my work rather than following local news or celebrity gossip.\n- Free time habit: Usually scroll through tech content or relax on my phone instead of keeping up with public figures.", "sample_answer": "Not really, to be honest. I don't pay much attention to celebrities or local public figures because I tend to focus heavily on my work. In my spare time, I prefer scrolling through my phone to unwind or catch up on tech news rather than following local gossip.", "paraphrases": "famous people = celebrities = public figures = well-known locals\npay attention to = keep up with = follow\nfree time = spare time = leisure time", "is_pinned": 1}, {"id": 41, "part": 1, "topic": "Advertisements", "question": "Are there many advertisements in your country? Where do we usually see them?", "ideas": "- Prevalence: Yes, everywhere -> practically impossible to avoid in daily life.\n- Locations: Online platforms (Facebook, YouTube pop-ups) and public spaces (roadside billboards, bus stops, malls).", "sample_answer": "Yes, advertisements are everywhere in Vietnam; it’s practically impossible to avoid them nowadays. Online, we constantly run into video ads and banners while scrolling through Facebook or watching YouTube. Outside, you’ll see massive billboards along main roads, posters at bus stops, and digital screens inside shopping malls.", "paraphrases": "everywhere = ubiquitous = omnipresent\ndifficult to avoid = virtually unavoidable\nsocial media = digital platforms\nbillboards = outdoor hoardings = promotional banners", "is_pinned": 0}, {"id": 42, "part": 1, "topic": "Advertisements", "question": "Why do you think there are so many advertisements now? How do you feel about them?", "ideas": "- Reason: Fierce business competition; digital platforms make it cheap and easy to target millions of consumers.\n- Feeling: Mixed -> mostly annoying when they interrupt YouTube videos, though occasionally helpful for discovering tech deals.", "sample_answer": "I think it’s mainly because businesses face fierce competition and want to boost sales, and social media has made it much cheaper to reach millions of targeted customers. Personally, I find most ads quite annoying, especially when unskippable commercials interrupt my YouTube videos, though I admit they’re occasionally useful when they alert me to good tech discounts.", "paraphrases": "attract customers = reach target consumers\nincrease sales = boost revenue\nannoying = irritating = intrusive\ninterrupt = disrupt", "is_pinned": 0}, {"id": 36, "part": 1, "topic": "Being polite", "question": "How did you learn to be polite as a child? Who taught you?", "ideas": "- Parents: Taught me basic manners like saying 'please' and 'thank you' and speaking respectfully to elders.\n- Teachers: Reinforced good behavior at school by reminding us to listen attentively when others speak.", "sample_answer": "I mainly learned good manners from my parents, who taught me from a young age to say 'please' and 'thank you' and always speak respectfully to elders. In addition, my school teachers played a big role by constantly reminding us to listen attentively without interrupting when someone else was talking, which helped me become more considerate.", "paraphrases": "be polite = have good manners = show courtesy\nolder people = elders = seniors\npolite language = respectful tone\nconsiderate = thoughtful = respectful", "is_pinned": 0}, {"id": 37, "part": 1, "topic": "Being polite", "question": "Do you think being polite is very important?", "ideas": "- General life: Yes, shows mutual respect, makes conversations pleasant, and builds strong relationships.\n- Workplace (AI/Tech): Polite communication with teammates fosters smooth collaboration and a positive work culture.", "sample_answer": "Yes, definitely. Being polite demonstrates respect for others, makes daily interactions much smoother, and helps build lasting relationships. It’s especially crucial in the workplace—communicating courteously with colleagues makes it way easier to exchange ideas, collaborate on projects, and maintain a positive working environment.", "paraphrases": "very important = crucial = indispensable\nshows respect = demonstrates mutual respect\npleasant communication = smooth interactions\npositive working environment = healthy workplace culture", "is_pinned": 0}, {"id": 22, "part": 1, "topic": "Collecting things", "question": "Do you collect things?", "ideas": "- Item: Football player cards, especially those featuring famous stars -> passionate about football.\n- Feeling: Excited whenever I pull or find a rare card because it makes the collection special.", "sample_answer": "Yes, I do. I collect football player cards, especially ones featuring iconic stars, since I’ve always been a huge football fan. I love organizing and looking through them, and I get a real rush of excitement whenever I get my hands on a rare card because they’re so hard to track down.", "paraphrases": "interested in = passionate about = a huge fan of\nfamous players = iconic stars = legendary footballers\nrare card = limited-edition card = hard-to-find card\nexcited = get a rush of excitement", "is_pinned": 0}, {"id": 23, "part": 1, "topic": "Collecting things", "question": "Are there any things you keep from childhood?", "ideas": "- Item: Old football cards collected when I was a kid -> spent hours hunting for favorite players.\n- Meaning: Sentimental value -> brings back fond memories of when I first fell in love with football.", "sample_answer": "Yes, I’ve still held onto a stack of old football cards from my childhood. I used to spend ages hunting for cards of my favorite players back then. They hold a lot of sentimental value to me because they bring back fond memories of when I first fell in love with the sport.", "paraphrases": "keep = hold onto = preserve\nvaluable to me = hold sentimental value\nremind me of = bring back fond memories of\nwhen I was younger = during my childhood", "is_pinned": 0}, {"id": 24, "part": 1, "topic": "Collecting things", "question": "Where do you usually keep things you need?", "ideas": "- Everyday items (phone, keys, notebooks): On my desk -> easy to spot and grab quickly, saving time.\n- Important documents/valuables: Stored neatly in cabinets -> prevents losing or damaging them and keeps room tidy.", "sample_answer": "I usually keep everyday essentials like my phone, keys, and notebooks right on my desk so they’re always within reach and easy to grab when I’m heading out. As for more important documents or personal belongings, I store them in designated drawers or cabinets to keep them safe and maintain a tidy room.", "paraphrases": "everyday items = daily essentials\neasy to find = within reach = accessible\nspecific places = designated spots\nkeep my room tidy = maintain a neat space", "is_pinned": 0}, {"id": 19, "part": 1, "topic": "Computers/Tablets", "question": "In what conditions would you use a computer?", "ideas": "- Primary use (Work): Almost every day as an AI engineer to write code, train models, and build applications.\n- Secondary use (Leisure): Play games and watch movies to unwind after work.", "sample_answer": "I use a computer on a daily basis, primarily for my job as an engineer. It’s an indispensable tool for writing code and building AI applications. Aside from work, I also use it for entertainment, like playing video games and streaming movies, which helps me relax in the evening.", "paraphrases": "almost every day = on a daily basis\nessential = indispensable = vital\nwrite code = program = code\nentertainment = leisure = recreation", "is_pinned": 0}, {"id": 20, "part": 1, "topic": "Computers/Tablets", "question": "When was the first time you used a computer?", "ideas": "- Time & Purpose: In primary school, to participate in some online academic competitions.\n- Feeling: Super excited to explore different features and learn how to operate it.", "sample_answer": "The very first time I used a computer was back in primary school when I needed it to take part in some online competitions. I vividly remember feeling thrilled because I got to explore all its different features and figure out how everything worked. It was a completely new and exciting experience for me.", "paraphrases": "take part in = participate in = enter\nexcited = thrilled = fascinated\nexplore features = discover functions\nnew and interesting = novel and exciting", "is_pinned": 0}, {"id": 21, "part": 1, "topic": "Computers/Tablets", "question": "In what conditions would it be difficult for you to use a computer?", "ideas": "- Condition 1: Weak or unstable internet connection -> hard to access cloud resources or download files, interrupting work.\n- Condition 2: Computer lags or freezes -> apps take ages to load, wasting time and killing productivity.", "sample_answer": "It becomes really frustrating when there’s a weak internet connection, because I can’t access online documentation or download large datasets, which stalls my work. Another major hurdle is when my computer lags or freezes—waiting forever for heavy applications to load really wastes time and kills my productivity.", "paraphrases": "weak internet = unstable connection = sluggish Wi-Fi\ninterrupt my work = stall my work = disrupt my workflow\nruns slowly = lags = freezes\nreduces productivity = kills productivity", "is_pinned": 0}, {"id": 35, "part": 1, "topic": "Losing things", "question": "Do you always bring a lot of keys with you? Have you ever lost your keys?", "ideas": "- Keys carried: No, only my house key and motorbike key -> keep them in my bag so they're easy to find.\n- Lost experience: Lost them once or twice in the past when rushing -> now always put them in the exact same spot.", "sample_answer": "No, I only carry two essentials: my house key and my motorbike key, because I hate carrying bulky items. I usually keep them in a specific pocket in my bag so I can grab them easily. I did misplace my keys once or twice in the past when I was in a rush, which wasted a lot of time, so since then I’ve made it a strict habit to always put them in the exact same spot.", "paraphrases": "bring a lot of = carry bulky\nlost = misplaced\nin a hurry = in a rush\nsame place = designated spot", "is_pinned": 0}, {"id": 32, "part": 1, "topic": "Paper/Writing letters", "question": "Do you often write things? Do you prefer to write by hand or using a computer?", "ideas": "- Frequency: Quite often -> write daily notes, to-do lists, and project reminders to stay organized.\n- Preference (Computer): Much faster and easier to edit, organize, and back up work documents without losing physical notes.", "sample_answer": "I write things down quite frequently, mostly daily to-do lists and quick reminders so I don't forget important tasks. Between the two, I definitely prefer typing on a computer because it’s much faster and easier to edit, especially for work documents. Plus, digital files are easy to organize and back up, so I never have to worry about misplacing handwritten notes.", "paraphrases": "write things = jot things down = take notes\nwrite by hand = handwrite\nwork-related documents = professional files\nlosing notes = misplacing handwritten notes", "is_pinned": 0}, {"id": 33, "part": 1, "topic": "Paper/Writing letters", "question": "Do you think computers might one day replace handwriting?", "ideas": "- To some extent, yes: Computers and smartphones dominate modern workplaces and schools for fast communication.\n- Not completely: Handwriting remains crucial for young kids developing motor skills and cognitive memory.", "sample_answer": "To some extent, yes, since computers and smartphones already dominate modern offices and classrooms, making typing far more practical for sharing information quickly. However, I don't think handwriting will disappear completely, as it’s still essential for young children to develop fine motor skills and retain what they learn.", "paraphrases": "replace = take over = make obsolete\nwidely used = dominant = ubiquitous\nnot completely = not entirely\nimportant = essential = vital", "is_pinned": 0}, {"id": 34, "part": 1, "topic": "Paper/Writing letters", "question": "When do children begin to write in your country?", "ideas": "- Age 5–6 (Kindergarten): Start learning the alphabet and practicing simple words to get ready for school.\n- Primary school: Gradually build basic writing skills and learn how to form full sentences.", "sample_answer": "In Vietnam, children usually begin learning to write around the age of five or six in kindergarten. At that stage, they familiarize themselves with the alphabet and practice writing simple words to prepare for first grade. Once they enter primary school, they gradually develop proper handwriting skills and learn to construct full sentences.", "paraphrases": "begin to write = start learning to write\nlearn the alphabet = familiarize themselves with letters\nprepare for = get ready for\ndevelop skills = build proficiency", "is_pinned": 0}, {"id": 43, "part": 1, "topic": "Secondary school", "question": "Where did you go to secondary school? Do you think it was a good school?", "ideas": "- Location: Located right in my neighborhood, only about 1 km from home -> rode my bicycle there every day.\n- Quality: Yes, very good -> teachers were dedicated and supportive, and the friendly atmosphere helped students thrive.", "sample_answer": "I attended a local secondary school just about a kilometer away from my house, so I used to ride my bicycle there every morning. Looking back, I think it was a wonderful school because the teachers were genuinely supportive and always willing to stay after class to help us with tough assignments. Plus, the friendly, close-knit environment made learning really enjoyable.", "paraphrases": "near my house = within walking/cycling distance = just down the road\ngo by bike = commute by bicycle\nsupportive teachers = dedicated educators\ndifficult assignments = challenging coursework", "is_pinned": 0}, {"id": 44, "part": 1, "topic": "Secondary school", "question": "What changes would you like to make in your secondary school?", "ideas": "- Change 1 (Facilities): Upgrade computer labs and classroom equipment -> better support modern, hands-on learning.\n- Change 2 (Environment): Plant more trees around the campus -> provide shade and a greener, cooler atmosphere.", "sample_answer": "If I could make a couple of improvements, I’d first upgrade the school’s facilities, especially the computer labs and classroom projectors, so students can have more modern, hands-on learning experiences. On top of that, I’d love to see more trees planted around the schoolyard to create more shade and a cooler, greener environment during hot summer days.", "paraphrases": "modern facilities = state-of-the-art equipment = upgraded infrastructure\nsupport learning = enhance the learning experience\nplant trees = add more greenery\ngreener atmosphere = more eco-friendly campus", "is_pinned": 0}, {"id": 38, "part": 1, "topic": "Shoes", "question": "What’s your favorite type of shoes? How often do you buy shoes?", "ideas": "- Favorite type: Sneakers / sporty shoes -> lightweight, comfortable, and versatile for running, sports, and daily wear.\n- Buying frequency: Not very often -> only buy a new pair when my old ones wear out.", "sample_answer": "My absolute favorite type is sporty shoes or sneakers because I enjoy running and playing sports, and they’re lightweight, comfortable, and versatile enough for daily wear. As for shopping, I don't buy shoes very often—I only pick up a new pair when my current ones are completely worn out, since I prefer practicality over having a huge collection.", "paraphrases": "sporty shoes = sneakers = athletic footwear\ncomfortable = comfy = supportive\nsuitable for = versatile for\nworn out = tattered = past their prime", "is_pinned": 0}, {"id": 39, "part": 1, "topic": "Shoes", "question": "Do you know anyone who likes to buy a lot of shoes?", "ideas": "- Person: Yes, a close friend who is really into fashion -> buys various styles to match different outfits.\n- Contrast with me: Personally, I stick to just a few comfortable pairs for work and sports.", "sample_answer": "Yes, one of my close friends is a huge sneakerhead and fashion enthusiast who constantly buys different styles just to match various outfits. Personally, I’m the complete opposite—I prefer sticking to just two or three reliable, comfortable pairs that cover my daily commute and sports activities.", "paraphrases": "likes to buy shoes = sneakerhead = shoe enthusiast\ninterested in fashion = fashion-conscious\nmatch outfits = complement different looks\na few pairs = a handful of pairs", "is_pinned": 0}, {"id": 40, "part": 1, "topic": "Shoes", "question": "Have you ever bought shoes online?", "ideas": "- Experience: Yes, a few times -> super convenient for comparing prices and brands without visiting physical stores.\n- Drawback: Can't try them on beforehand, so sizing can be risky -> still prefer buying in-store when possible.", "sample_answer": "Yes, I have a few times. Buying shoes online is undeniably convenient because you can easily compare prices, styles, and reviews across different brands without leaving home. However, the biggest downside is that you can’t try them on first, so there’s always a risk the size won't fit properly—which is why I still prefer physical stores whenever I have time.", "paraphrases": "convenient = hassle-free = time-saving\ndisadvantages = downsides = drawbacks\ntry them on = test the fit\nphysical store = brick-and-mortar shop", "is_pinned": 0}, {"id": 25, "part": 1, "topic": "Street market", "question": "Are street markets common in your country? What is usually sold there?", "ideas": "- Popularity: Very common in Vietnam, especially in residential neighborhoods and small towns.\n- Products sold: Fresh ingredients (meat, fish, veggies) plus affordable daily household necessities.", "sample_answer": "Yes, street markets are extremely common across Vietnam, especially in residential areas and smaller towns. They sell almost everything people need for daily life, ranging from fresh ingredients like vegetables, meat, and seafood to affordable household items. It’s super convenient for locals who want to shop quickly without spending too much.", "paraphrases": "common = widespread = ubiquitous\nfresh food = fresh produce and ingredients\nhousehold necessities = daily essentials\naffordable = budget-friendly = reasonably priced", "is_pinned": 0}, {"id": 26, "part": 1, "topic": "Street market", "question": "Do you think people like street markets? Why?", "ideas": "- Reason 1 (Convenience & Price): Close to home, reasonable prices, and shoppers can hand-pick the freshest items.\n- Reason 2 (Culture): Reflects traditional Vietnamese daily life and creates a lively, friendly community vibe.", "sample_answer": "Definitely. Most people love shopping at street markets because they offer fresh produce at very reasonable prices, and shoppers can hand-pick the items themselves. Plus, they’re usually right around the corner, which is super convenient for busy families and the elderly, while also preserving a lively part of Vietnamese culture.", "paraphrases": "close to homes = right around the corner = within walking distance\nchoose products themselves = hand-pick items\nreasonable prices = fair prices = affordable rates\ncultural = traditional local lifestyle", "is_pinned": 0}, {"id": 27, "part": 1, "topic": "Travelling", "question": "Do you like to travel?", "ideas": "- Attitude: Yes, a big fan of travelling -> broadens horizons and lets me experience new things.\n- Favorite part: Exploring different local cultures and tasting regional cuisines.", "sample_answer": "Yes, I’m a huge fan of travelling because it’s a fantastic way to broaden my horizons and step out of my routine. I really enjoy exploring new destinations, learning about local traditions, and especially sampling regional dishes, as every place has its own unique cuisine.", "paraphrases": "big fan of = avid traveller = love\nexpand my knowledge = broaden my horizons\nlocal dishes = regional cuisine = local delicacies\ntry food = sample dishes", "is_pinned": 0}, {"id": 28, "part": 1, "topic": "Travelling", "question": "Do you often travel by air?", "ideas": "- Frequency: Not very often -> prefer riding a motorbike for short trips around Da Nang because it's flexible.\n- Air travel: Faster and more comfortable for long distances, but too pricey for frequent short journeys.", "sample_answer": "Not really. For short trips, especially getting around Da Nang, I much prefer travelling by motorbike since it’s flexible and budget-friendly. Flying is obviously faster and more comfortable for long-distance journeys, but airfare can be quite expensive, so I only fly when I’m travelling far.", "paraphrases": "travel by air = fly = take a flight\nflexible = convenient = versatile\nexpensive = pricey = costly\nmeans of transport = modes of transportation", "is_pinned": 0}, {"id": 29, "part": 1, "topic": "Travelling", "question": "How long was the longest trip you took?", "ideas": "- Destination & Time: A multi-day trip to Ha Long Bay right after graduating from university.\n- Experience: Flew there to celebrate finishing college, admired famous landmarks, and refreshed my mind.", "sample_answer": "One of my longest and most memorable trips was a journey to Ha Long Bay right after my university graduation. I flew there to celebrate finishing college and reward myself after years of hard study. During the trip, I visited several iconic landmarks and soaked in the breathtaking limestone scenery, which completely refreshed my mind.", "paraphrases": "after graduation = right after finishing university\nfamous attractions = iconic landmarks = popular sights\nbeautiful scenery = breathtaking landscape\nrefresh my mind = recharge my batteries", "is_pinned": 0}, {"id": 30, "part": 1, "topic": "Travelling", "question": "Which country would you like to travel to in the future?", "ideas": "- Destination: China, specifically Chongqing.\n- Reasons: Fascinated by its futuristic, multi-layered cityscape and architecture; want to visit with a close friend to try spicy local food.", "sample_answer": "I’d love to visit China, particularly Chongqing. I’m really fascinated by its unique, multi-layered cityscape and modern architecture, so exploring the city would be amazing. I also hope to go there with a close friend so we can try authentic local street food and create unforgettable memories together.", "paraphrases": "would like to visit = dream of visiting = hope to travel to\nunique cityscape = distinctive urban landscape\nlocal food = authentic street food\nunforgettable memories = lasting memories", "is_pinned": 0}, {"id": 31, "part": 1, "topic": "Travelling", "question": "Would you like to travel to space?", "ideas": "- Conditional yes: Would love to if given the chance -> seeing Earth from above would be awe-inspiring.\n- Reality check: Currently far too expensive and risky -> would only do it if it becomes safe and affordable.", "sample_answer": "Yes, definitely, if I ever had the chance! I think it would be an awe-inspiring experience to see our planet floating in space with my own eyes. That said, space tourism is currently astronomically expensive and risky, so I wouldn't actually go unless it became much safer and more affordable.", "paraphrases": "incredible experience = awe-inspiring experience = once-in-a-lifetime opportunity\ncurious about = fascinated by\nextremely expensive = astronomically expensive = prohibitively costly\nrisky = hazardous = dangerous", "is_pinned": 0}, {"id": 15, "part": 1, "topic": "Work", "question": "Do you work or are you a student? What kind of work do you do?", "ideas": "- Role: Working as an AI Engineer at a technology company for about a year.\n- Main tasks: Develop and optimize AI applications to solve real-world problems and handle various datasets.", "sample_answer": "I’ve been working as an AI Engineer at a tech company for about a year now. My main responsibility is developing and optimizing AI applications to solve real-world problems. I also work closely with different types of data to make our models run more accurately and efficiently, which is challenging yet rewarding.", "paraphrases": "work as = be employed as\ndevelop and improve = build and optimize\nreal-world problems = practical challenges\naccurately and efficiently = with higher precision and efficiency", "is_pinned": 0}, {"id": 16, "part": 1, "topic": "Work", "question": "What do you find most interesting about your work? (Why?)", "ideas": "- Point 1: Continuous learning -> AI evolves rapidly with new tools and technologies every day, so it's never boring.\n- Point 2: Problem-solving -> enjoy experimenting with different approaches and feel satisfied when achieving good results.", "sample_answer": "What fascinates me most is that I get to learn something new every single day. Since AI is evolving at breakneck speed, there are always cutting-edge tools to explore, so I never feel bored. I also love tackling complex problems by testing different approaches; it feels incredibly fulfilling when my solutions actually work.", "paraphrases": "interesting = fascinating = stimulating = rewarding\ndeveloping very quickly = evolving rapidly = advancing at breakneck speed\nnew technologies = cutting-edge tools\nsatisfied = fulfilled = accomplished", "is_pinned": 0}, {"id": 17, "part": 1, "topic": "Work", "question": "Which is more important to you – the people you work with or the work you do? (Why?)", "ideas": "- Choice: The people I work with are more important.\n- Reasons: Learn practical insights from experienced colleagues to avoid mistakes; good teamwork solves technical bugs faster and reduces stress.", "sample_answer": "I’d say the people I work with matter more to me. Collaborating with experienced colleagues allows me to pick up practical knowledge and avoid rookie mistakes. Besides, strong teamwork makes it much faster to brainstorm and fix technical issues, which takes a lot of pressure off the job.", "paraphrases": "important = significant = matter more\ncolleagues = coworkers = teammates\nlearn practical knowledge = pick up hands-on insights\nless stressful = takes pressure off", "is_pinned": 0}, {"id": 18, "part": 1, "topic": "Work", "question": "Do you work best in the morning or the afternoon? (Why?)", "ideas": "- Choice: Definitely in the morning.\n- Contrast: Feel fresh and alert after a good night's sleep -> high concentration; in the afternoon, energy dips and tasks take longer.", "sample_answer": "I definitely perform best in the morning. After a good night’s sleep, my mind feels fresh and energized, so I can concentrate deeply on coding and complex tasks. In the afternoon, however, my energy levels tend to dip, making it harder to focus and slower to get things done.", "paraphrases": "work best = perform best = be most productive\nfresh and energetic = alert and energized\nconcentrate better = focus deeply\nfeel tired = energy levels dip = feel sluggish", "is_pinned": 0}]};
+
+        let currentPart = 'all';
+        let currentTopic = 'all';
+        let hideSamples = false;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (VAULT_DATA.updated_at) {
+                document.getElementById('lastUpdatedText').textContent = `Updated: ${VAULT_DATA.updated_at}`;
+            }
+
+            renderTopics();
+            renderQuestions();
+
+            let searchTimeout;
+            document.getElementById('searchInput').addEventListener('input', () => {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(renderQuestions, 200);
+            });
+        });
+
+        function getFilteredTopics() {
+            const pinnedSet = new Set((VAULT_DATA.pinned_topics || []).map(t => t.toLowerCase()));
+            const topicMap = new Map();
+
+            VAULT_DATA.questions.forEach(q => {
+                if (currentPart !== 'all' && String(q.part) !== currentPart) return;
+                const key = q.topic.toLowerCase();
+                if (!topicMap.has(key)) {
+                    topicMap.set(key, {
+                        topic: q.topic,
+                        pinned: pinnedSet.has(key) || Boolean(q.is_pinned)
+                    });
+                }
+            });
+
+            return Array.from(topicMap.values()).sort((a, b) => {
+                if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+                return a.topic.localeCompare(b.topic);
+            });
+        }
+
+        function renderTopics() {
+            const topics = getFilteredTopics();
+            document.getElementById('topicCount').textContent = topics.length;
+
+            const topicList = document.getElementById('topicList');
+            const mobileSelect = document.getElementById('mobileTopicSelect');
+
+            let html = `
+                <button onclick="selectTopic('all')"
+                    class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition ${currentTopic === 'all' ? 'bg-indigo-50 text-indigo-700 font-semibold' : 'text-slate-600 hover:bg-slate-100'}">
+                    All Topics
+                </button>
+            `;
+
+            let selectHtml = `<option value="all" ${currentTopic === 'all' ? 'selected' : ''}>All Topics (${topics.length})</option>`;
+
+            const pinnedTopics = topics.filter(t => t.pinned);
+            const normalTopics = topics.filter(t => !t.pinned);
+
+            if (pinnedTopics.length > 0) {
+                html += `<div class="pt-2 pb-1 px-2 text-[10px] font-bold uppercase tracking-wider text-amber-600">Pinned</div>`;
+                pinnedTopics.forEach(item => {
+                    html += renderDesktopTopicButton(item.topic, true);
+                    selectHtml += `<option value="${escapeHtml(item.topic)}" ${currentTopic.toLowerCase() === item.topic.toLowerCase() ? 'selected' : ''}>📌 ${escapeHtml(item.topic)}</option>`;
+                });
+                if (normalTopics.length > 0) {
+                    html += `<div class="pt-2 pb-1 px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">All (A-Z)</div>`;
+                }
+            }
+
+            normalTopics.forEach(item => {
+                html += renderDesktopTopicButton(item.topic, false);
+                selectHtml += `<option value="${escapeHtml(item.topic)}" ${currentTopic.toLowerCase() === item.topic.toLowerCase() ? 'selected' : ''}>${escapeHtml(item.topic)}</option>`;
+            });
+
+            topicList.innerHTML = html;
+            mobileSelect.innerHTML = selectHtml;
+        }
+
+        function renderDesktopTopicButton(topic, isPinned) {
+            const isActive = currentTopic.toLowerCase() === topic.toLowerCase();
+            const safeTopic = escapeQuotes(topic);
+            return `
+                <button onclick="selectTopic('${safeTopic}')"
+                    class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition ${isActive ? 'bg-indigo-50 text-indigo-700 font-semibold' : 'text-slate-600 hover:bg-slate-100'}">
+                    <span class="truncate">${escapeHtml(topic)}</span>
+                    ${isPinned ? '<span class="text-xs ml-1.5">📌</span>' : ''}
+                </button>
+            `;
+        }
+
+        function renderQuestions() {
+            const search = document.getElementById('searchInput').value.trim().toLowerCase();
+            const filtered = VAULT_DATA.questions.filter(q => {
+                if (currentPart !== 'all' && String(q.part) !== currentPart) return false;
+                if (currentTopic !== 'all' && q.topic.toLowerCase() !== currentTopic.toLowerCase()) return false;
+                if (search) {
+                    const haystack = [q.question, q.topic, q.ideas, q.sample_answer, q.paraphrases]
+                        .filter(Boolean)
+                        .join(' ')
+                        .toLowerCase();
+                    if (!haystack.includes(search)) return false;
+                }
+                return true;
+            });
+
+            document.getElementById('questionCount').textContent = filtered.length;
+            const partLabel = currentPart === 'all' ? 'All Parts' : `Part ${currentPart}`;
+            const topicLabel = currentTopic === 'all' ? 'All Topics' : currentTopic;
+            document.getElementById('currentViewTitle').textContent = `${partLabel} • ${topicLabel}`;
+
+            const container = document.getElementById('questionsContainer');
+            container.scrollTop = 0;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white border border-slate-200 rounded-xl p-10 text-center text-slate-500">
+                        <p class="text-base font-medium">No matching questions found.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(q => {
+                const partBadgeColor = q.part === 1
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : q.part === 2
+                    ? 'bg-amber-100 text-amber-800'
+                    : 'bg-purple-100 text-purple-800';
+
+                const paraphraseBadges = q.paraphrases
+                    ? q.paraphrases.split('\n').filter(line => line.trim()).map(line =>
+                        `<div class="px-2.5 py-1 bg-indigo-50/80 border border-indigo-100 text-indigo-900 rounded-md text-xs font-medium">${escapeHtml(line)}</div>`
+                    ).join('')
+                    : '<span class="text-xs text-slate-400 italic">No paraphrases added</span>';
+
+                const sampleClass = hideSamples ? 'sample-blurred' : 'sample-visible';
+                const toggleBtnText = hideSamples ? 'Show' : 'Hide';
+
+                return `
+                    <article class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs">
+                        <div class="flex flex-wrap items-center gap-2 mb-2.5">
+                            <span class="px-2.5 py-0.5 text-xs font-bold rounded-md ${partBadgeColor}">
+                                Part ${q.part}
+                            </span>
+                            <span class="px-2.5 py-0.5 text-xs font-semibold bg-slate-100 text-slate-700 rounded-md">
+                                ${q.is_pinned ? '📌 ' : ''}${escapeHtml(q.topic)}
+                            </span>
+                        </div>
+
+                        <h3 class="text-base font-bold text-slate-900 mb-3.5 preserve-lines">${escapeHtml(q.question)}</h3>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+                            <div class="lg:col-span-5 space-y-3">
+                                <div class="bg-amber-50/60 border border-amber-100 rounded-lg p-3.5">
+                                    <div class="text-xs font-bold uppercase tracking-wider text-amber-800 mb-1.5">Ideas & Outline</div>
+                                    <div class="text-sm text-slate-700 preserve-lines leading-relaxed">${q.ideas ? escapeHtml(q.ideas) : '<span class="text-slate-400 italic">No ideas yet</span>'}</div>
+                                </div>
+
+                                <div class="bg-slate-50 border border-slate-200/70 rounded-lg p-3.5">
+                                    <div class="text-xs font-bold uppercase tracking-wider text-indigo-700 mb-2">Paraphrases & Vocab</div>
+                                    <div class="flex flex-col gap-1.5">
+                                        ${paraphraseBadges}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="lg:col-span-7">
+                                <div class="bg-slate-50 border border-slate-200/80 rounded-lg p-3.5 sm:p-4 h-full flex flex-col">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Sample Answer</span>
+                                        <button id="btn-sample-${q.id}" onclick="toggleSingleSample(${q.id})"
+                                            class="px-2.5 py-0.5 text-xs bg-white border border-slate-200 text-indigo-600 hover:bg-indigo-50 rounded font-medium transition">
+                                            ${toggleBtnText}
+                                        </button>
+                                    </div>
+                                    <div id="sample-${q.id}" class="text-sm text-slate-800 preserve-lines leading-relaxed ${sampleClass}">${q.sample_answer ? escapeHtml(q.sample_answer) : '<span class="text-slate-400 italic">No sample answer yet</span>'}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function selectPart(part) {
+            currentPart = part;
+            currentTopic = 'all';
+
+            document.querySelectorAll('.part-btn').forEach(btn => {
+                if (btn.dataset.part === part) {
+                    btn.className = 'part-btn px-2.5 py-2 text-xs sm:text-sm font-medium rounded-lg bg-indigo-600 text-white text-center transition';
+                } else {
+                    btn.className = 'part-btn px-2.5 py-2 text-xs sm:text-sm font-medium rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 text-center transition';
+                }
+            });
+
+            renderTopics();
+            renderQuestions();
+        }
+
+        function selectTopic(topic) {
+            currentTopic = topic;
+            renderTopics();
+            renderQuestions();
+        }
+
+        function toggleAllSamples() {
+            hideSamples = !hideSamples;
+            const btn = document.getElementById('toggleSampleBtn');
+            btn.textContent = hideSamples ? 'Show All Samples' : 'Hide All Samples';
+            renderQuestions();
+        }
+
+        function toggleSingleSample(id) {
+            const el = document.getElementById(`sample-${id}`);
+            const btn = document.getElementById(`btn-sample-${id}`);
+            if (!el) return;
+
+            const isBlurred = el.classList.contains('sample-blurred');
+            if (isBlurred) {
+                el.classList.remove('sample-blurred');
+                el.classList.add('sample-visible');
+                if (btn) btn.textContent = 'Hide';
+            } else {
+                el.classList.remove('sample-visible');
+                el.classList.add('sample-blurred');
+                if (btn) btn.textContent = 'Show';
+            }
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function escapeQuotes(str) {
+            return str.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+    </script>
+</body>
+</html>
